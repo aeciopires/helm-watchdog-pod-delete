@@ -25,49 +25,63 @@ ROOT_DIR              := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 CHART_NAME            := helm-watchdog-pod-delete
 CHART_DIR             := $(ROOT_DIR)/charts/$(CHART_NAME)
 CHART_VERSION         := $(shell awk '/^version:/ {print $$2}' $(CHART_DIR)/Chart.yaml)
+## Directory of the packaged chart
 PACKAGES_DIR          ?= $(ROOT_DIR)/.cr-release-packages
 EXAMPLES_DIR          := $(ROOT_DIR)/examples
 
-# Kubernetes versions used to validate the manifests (kubeconform)
+## Kubernetes versions used to validate the manifests (kubeconform)
 K8S_VERSIONS          ?= 1.34.0 1.35.0 1.36.0 1.37.0
-# Kubernetes version NOT supported (must fail because of kubeVersion in Chart.yaml)
+## Kubernetes version NOT supported (must fail because of kubeVersion in Chart.yaml)
 K8S_UNSUPPORTED       ?= 1.33.0
 
-# Helm plugin used by the unit tests
+## Version of the helm-unittest plugin used by the unit tests
 HELM_UNITTEST_VERSION ?= 1.2.1
 HELM_UNITTEST_URL     := https://github.com/helm-unittest/helm-unittest.git
 
 # kind
+## Name of the local kind cluster
 KIND_CLUSTER_NAME     ?= watchdog
+## kind cluster config file
 KIND_CONFIG           ?= $(EXAMPLES_DIR)/kind/kind-cluster.yaml
+## kind node image (tag and digest)
 KIND_NODE_IMAGE       ?= kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
 KUBE_CONTEXT          := kind-$(KIND_CLUSTER_NAME)
 
 # Local OCI registry (used by ArgoCD to pull the local chart)
+## Name of the local OCI registry container (used by ArgoCD to pull the local chart)
 REGISTRY_NAME         ?= kind-registry
+## Image of the local OCI registry
 REGISTRY_IMAGE        ?= registry:3.1.2
+## Host port of the local OCI registry
 REGISTRY_PORT         ?= 5001
 REGISTRY_HOST         := localhost:$(REGISTRY_PORT)
 
 # Chart release in kind
+## Helm release name in kind
 RELEASE_NAME          ?= $(CHART_NAME)
+## Namespace of the release in kind
 NAMESPACE             ?= $(CHART_NAME)
+## Values file of the release in kind
 LOCAL_VALUES          ?= $(EXAMPLES_DIR)/helm/values-local.yaml
 
 # ArgoCD
+## Namespace of ArgoCD
 ARGOCD_NAMESPACE      ?= argocd
+## ArgoCD Helm chart version
 ARGOCD_CHART_VERSION  ?= 10.15.0
 ARGOCD_CHART_REPO     := https://argoproj.github.io/argo-helm
 ARGOCD_APP            := $(CHART_NAME)
+## Local port of the ArgoCD UI
 ARGOCD_PORT           ?= 8080
 
+## Timeout of the Helm/kubectl waits
 TIMEOUT               ?= 10m
 
-# Docker image of mermaid-cli used to validate the Mermaid diagrams of the Markdown files
+## Docker image of mermaid-cli used to validate the Mermaid diagrams of the Markdown files
 MERMAID_CLI_IMAGE     ?= minlag/mermaid-cli:12.0.0
 MERMAID_OUT_DIR       := $(ROOT_DIR)/.mermaid-out
 
-# Owner of the OCI repository ghcr.io/<owner>/helm-charts (used in release notes)
+## Owner of the OCI repository ghcr.io/<owner>/helm-charts (used in release notes)
 OCI_OWNER             ?= aeciopires
 
 # Run tools through mise when it is available
@@ -83,6 +97,9 @@ BLUE  := \033[36m
 BOLD  := \033[1m
 RESET := \033[0m
 
+# Overridable variables are listed by "make help" when they have a
+# "## Description" line just above the "VAR ?= value" line (a comment on the
+# same line would add spaces to the value). Plain explanations use a single "#".
 #---------------------------
 ##@ General
 #---------------------------
@@ -92,9 +109,13 @@ help: ## Show this help (lists automatically every documented target, current an
 	@awk 'BEGIN {FS = ":.*##"} \
 		/^[a-zA-Z0-9_.-]+:.*?## / { printf "  $(BLUE)%-22s$(RESET) %s\n", $$1, $$2 } \
 		/^##@/ { printf "\n$(BOLD)%s$(RESET)\n", substr($$0, 5) }' $(MAKEFILE_LIST)
-	@printf "\n$(BOLD)Main variables:$(RESET)\n"
-	@printf "  CHART_VERSION=%s KIND_CLUSTER_NAME=%s KIND_NODE_IMAGE=%s\n" "$(CHART_VERSION)" "$(KIND_CLUSTER_NAME)" "$(KIND_NODE_IMAGE)"
-	@printf "  NAMESPACE=%s ARGOCD_CHART_VERSION=%s K8S_VERSIONS='%s'\n\n" "$(NAMESPACE)" "$(ARGOCD_CHART_VERSION)" "$(K8S_VERSIONS)"
+	@awk '/^## / { desc = substr($$0, 4); next } \
+		/^[A-Z_][A-Z0-9_]* *[?]=/ && desc != "" { n = split($$0, kv, / *[?]= */); def = (n > 1 && kv[2] != "") ? kv[2] : "empty"; \
+			if (def ~ /[$$][(](shell|if) /) def = "computed, see the Makefile"; \
+			if (!found++) printf "\n\033[1mVariables (override with make TARGET VAR=value)\033[0m\n"; \
+			printf "  \033[36m%-23s\033[0m %s (default: %s)\n", kv[1], desc, def } \
+		{ desc = "" }' $(MAKEFILE_LIST)
+	@printf "\nChart version: %s\n\n" "$(CHART_VERSION)"
 
 #---------------------------
 ##@ Dependencies
