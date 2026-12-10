@@ -10,6 +10,15 @@ The section of each version is used as the release notes in
 
 ## [Unreleased]
 
+### Changed
+
+- Default image updated to `alpine/kubectl:1.37.3` (`appVersion` of `Chart.yaml` and the `artifacthub.io/images` annotation).
+- Development tools in `mise.toml`: Helm 4.3.3, kubectl 1.37.4, helm-docs 1.15.1, yq 4.54.3, argocd 3.6.6, shellcheck 0.12.0, trivy 0.77.0, cosign 3.1.6 and helm-unittest 1.3.0 (also `HELM_UNITTEST_VERSION` in the `Makefile`).
+- Makefile: Argo CD chart 10.20.9 (`ARGOCD_CHART_VERSION`, Argo CD v3.6.6) and local registry `registry:3.1.4` for the e2e tests.
+- CI: `jdx/mise-action` v5.6.0 (pinned by commit SHA).
+- Examples and docs use `busybox:1.38.0`.
+- `tests/e2e.sh`: `grep -q` reads the logs through a process substitution instead of a pipe (ShellCheck 0.12.0 rule SC2337).
+
 ## [1.0.0] - 2026-11-08
 
 ### Breaking changes

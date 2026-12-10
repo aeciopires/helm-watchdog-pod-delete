@@ -35,7 +35,7 @@ K8S_VERSIONS          ?= 1.34.0 1.35.0 1.36.0 1.37.0
 K8S_UNSUPPORTED       ?= 1.33.0
 
 ## Version of the helm-unittest plugin used by the unit tests
-HELM_UNITTEST_VERSION ?= 1.2.1
+HELM_UNITTEST_VERSION ?= 1.3.0
 HELM_UNITTEST_URL     := https://github.com/helm-unittest/helm-unittest.git
 
 # kind
@@ -51,7 +51,7 @@ KUBE_CONTEXT          := kind-$(KIND_CLUSTER_NAME)
 ## Name of the local OCI registry container (used by ArgoCD to pull the local chart)
 REGISTRY_NAME         ?= kind-registry
 ## Image of the local OCI registry
-REGISTRY_IMAGE        ?= registry:3.1.2
+REGISTRY_IMAGE        ?= registry:3.1.4
 ## Host port of the local OCI registry
 REGISTRY_PORT         ?= 5001
 REGISTRY_HOST         := localhost:$(REGISTRY_PORT)
@@ -68,7 +68,7 @@ LOCAL_VALUES          ?= $(EXAMPLES_DIR)/helm/values-local.yaml
 ## Namespace of ArgoCD
 ARGOCD_NAMESPACE      ?= argocd
 ## ArgoCD Helm chart version
-ARGOCD_CHART_VERSION  ?= 10.15.0
+ARGOCD_CHART_VERSION  ?= 10.20.9
 ARGOCD_CHART_REPO     := https://argoproj.github.io/argo-helm
 ARGOCD_APP            := $(CHART_NAME)
 ## Local port of the ArgoCD UI

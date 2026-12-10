@@ -1,6 +1,6 @@
 # helm-watchdog-pod-delete
 
-![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)  ![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square)  ![AppVersion: 1.37.2](https://img.shields.io/badge/AppVersion-1.37.2-informational?style=flat-square)  ![Kubernetes: >=1.34](https://img.shields.io/badge/Kubernetes-%3E%3D1.34-informational?style=flat-square) ![Helm: 4](https://img.shields.io/badge/Helm-4-informational?style=flat-square) [![Downloads](https://img.shields.io/github/downloads/aeciopires/helm-watchdog-pod-delete/total?label=Downloads%20All%20Releases
+![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)  ![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square)  ![AppVersion: 1.37.3](https://img.shields.io/badge/AppVersion-1.37.3-informational?style=flat-square)  ![Kubernetes: >=1.34](https://img.shields.io/badge/Kubernetes-%3E%3D1.34-informational?style=flat-square) ![Helm: 4](https://img.shields.io/badge/Helm-4-informational?style=flat-square) [![Downloads](https://img.shields.io/github/downloads/aeciopires/helm-watchdog-pod-delete/total?label=Downloads%20All%20Releases
 )](https://tooomm.github.io/github-release-stats/?username=aeciopires&repository=helm-watchdog-pod-delete)
 
 A Helm chart to delete pods with errors
@@ -108,7 +108,7 @@ Create a crashed Pod to see if the watchdog works correctly:
 
 ```bash
 kubectl create namespace test-crash
-kubectl run test-crash --image=busybox:1.37.0 --restart=Never -n test-crash -- /bin/sh -c "exit 1"
+kubectl run test-crash --image=busybox:1.38.0 --restart=Never -n test-crash -- /bin/sh -c "exit 1"
 ```
 
 See logs of watchdog pod with the follow command:

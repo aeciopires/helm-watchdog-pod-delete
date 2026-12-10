@@ -107,7 +107,7 @@ Create a crashed Pod to see if the watchdog works correctly:
 
 ```bash
 kubectl create namespace test-crash
-kubectl run test-crash --image=busybox:1.37.0 --restart=Never -n test-crash -- /bin/sh -c "exit 1"
+kubectl run test-crash --image=busybox:1.38.0 --restart=Never -n test-crash -- /bin/sh -c "exit 1"
 ```
 
 See logs of watchdog pod with the follow command:

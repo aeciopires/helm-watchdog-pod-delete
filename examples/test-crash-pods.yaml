@@ -31,7 +31,7 @@ spec:
       type: RuntimeDefault
   containers:
     - name: crash
-      image: busybox:1.37.0
+      image: busybox:1.38.0
       command: ["/bin/sh", "-c", "echo 'failing on purpose'; exit 1"]
       securityContext:
         allowPrivilegeEscalation: false
@@ -67,7 +67,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: crash
-          image: busybox:1.37.0
+          image: busybox:1.38.0
           command: ["/bin/sh", "-c", "echo 'crashing on purpose'; sleep 2; exit 1"]
           securityContext:
             allowPrivilegeEscalation: false
