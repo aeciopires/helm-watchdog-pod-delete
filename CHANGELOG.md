@@ -10,6 +10,8 @@ The section of each version is used as the release notes in
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-10
+
 ### Changed
 
 - Default image updated to `alpine/kubectl:1.37.3` (`appVersion` of `Chart.yaml` and the `artifacthub.io/images` annotation).
@@ -107,11 +109,3 @@ The section of each version is used as the release notes in
 ### Added
 
 - First version of the chart.
-
-[Unreleased]: https://github.com/aeciopires/helm-watchdog-pod-delete/compare/1.0.0...HEAD
-[1.0.0]: https://github.com/aeciopires/helm-watchdog-pod-delete/compare/0.3.0...1.0.0
-[0.3.0]: https://github.com/aeciopires/helm-watchdog-pod-delete/compare/0.2.0...0.3.0
-[0.2.0]: https://github.com/aeciopires/helm-watchdog-pod-delete/compare/0.1.2...0.2.0
-[0.1.2]: https://github.com/aeciopires/helm-watchdog-pod-delete/compare/0.1.1...0.1.2
-[0.1.1]: https://github.com/aeciopires/helm-watchdog-pod-delete/compare/0.1.0...0.1.1
-[0.1.0]: https://github.com/aeciopires/helm-watchdog-pod-delete/releases/tag/0.1.0

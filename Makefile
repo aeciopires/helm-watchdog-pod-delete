@@ -25,6 +25,15 @@ ROOT_DIR              := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 CHART_NAME            := helm-watchdog-pod-delete
 CHART_DIR             := $(ROOT_DIR)/charts/$(CHART_NAME)
 CHART_VERSION         := $(shell awk '/^version:/ {print $$2}' $(CHART_DIR)/Chart.yaml)
+# Single source of the chart version (see "make release-prepare")
+RELEASE_VERSION       := $(shell tr -d '[:space:]' < $(ROOT_DIR)/VERSION 2>/dev/null)
+RELEASE_SCRIPT        := $(ROOT_DIR)/scripts/release.sh
+## Part of the version bumped by "make version-bump": major, minor, patch or an explicit x.y.z
+BUMP                  ?= patch
+## Git remote that receives the release tag ("make release-tag")
+GIT_REMOTE            ?= origin
+## Default branch of the repository (the release tag is created from it)
+GIT_BRANCH            ?= main
 ## Directory of the packaged chart
 PACKAGES_DIR          ?= $(ROOT_DIR)/.cr-release-packages
 EXAMPLES_DIR          := $(ROOT_DIR)/examples
@@ -115,7 +124,7 @@ help: ## Show this help (lists automatically every documented target, current an
 			if (!found++) printf "\n\033[1mVariables (override with make TARGET VAR=value)\033[0m\n"; \
 			printf "  \033[36m%-23s\033[0m %s (default: %s)\n", kv[1], desc, def } \
 		{ desc = "" }' $(MAKEFILE_LIST)
-	@printf "\nChart version: %s\n\n" "$(CHART_VERSION)"
+	@printf "\nChart version: %s (VERSION file: %s)\n\n" "$(CHART_VERSION)" "$(RELEASE_VERSION)"
 
 #---------------------------
 ##@ Dependencies
@@ -229,8 +238,8 @@ mermaid: ## Validate the Mermaid diagrams of all Markdown files by rendering the
 	echo "[OK] All Mermaid diagrams are valid (rendered files in $(MERMAID_OUT_DIR))"
 
 .PHONY: shellcheck
-shellcheck: ## Lint the shell scripts (tests/*.sh) with shellcheck
-	$(RUN) shellcheck --severity=style $(ROOT_DIR)/tests/*.sh
+shellcheck: ## Lint the shell scripts (tests/*.sh and scripts/*.sh) with shellcheck
+	$(RUN) shellcheck --severity=style $(ROOT_DIR)/tests/*.sh $(ROOT_DIR)/scripts/*.sh
 
 .PHONY: actionlint
 actionlint: ## Lint the GitHub Actions workflows with actionlint
@@ -254,15 +263,8 @@ package: ## Package the chart with Helm 4 in .cr-release-packages/
 	$(HELM) package $(CHART_DIR) -d $(PACKAGES_DIR)
 
 .PHONY: version-check
-version-check: ## Validate SemVer of Chart.yaml (and that TAG=x.y.z matches it, if TAG is set)
-	@echo "$(CHART_VERSION)" | grep -Eq '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$$' \
-		|| { echo "[FAIL] Chart version '$(CHART_VERSION)' is not a valid SemVer 2.0.0"; exit 1; }
-	@if [ -n "$(TAG)" ] && [ "$(TAG)" != "$(CHART_VERSION)" ]; then \
-		echo "[FAIL] Tag '$(TAG)' does not match the chart version '$(CHART_VERSION)' in Chart.yaml"; exit 1; \
-	fi
-	@grep -q '^## \[$(CHART_VERSION)\]' $(ROOT_DIR)/CHANGELOG.md \
-		|| { echo "[FAIL] CHANGELOG.md has no section '## [$(CHART_VERSION)]'"; exit 1; }
-	@echo "[OK] Chart version $(CHART_VERSION)$(if $(TAG), matches tag $(TAG),) and is documented in CHANGELOG.md"
+version-check: ## Check that VERSION, Chart.yaml, CHANGELOG.md and the Artifact Hub annotations are in sync (and TAG=x.y.z, if set)
+	@$(RUN) $(RELEASE_SCRIPT) check $(TAG)
 
 .PHONY: release-notes
 release-notes: ## Print the release notes of CHART_VERSION (section of CHANGELOG.md + install instructions)
@@ -275,6 +277,45 @@ release-notes: ## Print the release notes of CHART_VERSION (section of CHANGELOG
 		"$(CHART_NAME)" "$(OCI_OWNER)" "$(CHART_NAME)" "$(CHART_VERSION)" "$(CHART_NAME)"
 	@printf '# Helm repository\nhelm repo add %s https://%s.github.io/%s\nhelm install %s %s/%s --version %s -n %s --create-namespace\n```\n' \
 		"$(CHART_NAME)" "$(OCI_OWNER)" "$(CHART_NAME)" "$(CHART_NAME)" "$(CHART_NAME)" "$(CHART_NAME)" "$(CHART_VERSION)" "$(CHART_NAME)"
+
+#---------------------------
+##@ Release
+#---------------------------
+.PHONY: version-bump
+version-bump: ## Bump the version in the VERSION file (BUMP=major|minor|patch|x.y.z, default: patch)
+	@$(RUN) $(RELEASE_SCRIPT) bump $(BUMP)
+
+.PHONY: artifacthub-changes
+artifacthub-changes: ## Print the artifacthub.io/changes generated from the CHANGELOG.md section of VERSION
+	@$(RUN) $(RELEASE_SCRIPT) changes
+
+.PHONY: release-prepare
+release-prepare: ## Apply VERSION to Chart.yaml and CHANGELOG.md ([Unreleased] -> [VERSION]), update Artifact Hub annotations and docs
+	@$(RUN) $(RELEASE_SCRIPT) prepare
+	@$(MAKE) docs
+	@$(MAKE) version-check
+	@echo ""
+	@echo "[OK] Release $(RELEASE_VERSION) prepared. Next steps:"
+	@echo "  git diff     # review the changes"
+	@echo "  make test    # run the static tests"
+	@echo "  commit, push and open a PR to $(GIT_BRANCH); after the merge: make release-tag"
+
+.PHONY: release-tag
+release-tag: ## Create and push the tag VERSION from an updated and clean GIT_BRANCH (starts the release pipeline)
+	@cd $(ROOT_DIR); \
+	branch="$$(git rev-parse --abbrev-ref HEAD)"; \
+	[ "$$branch" = "$(GIT_BRANCH)" ] || { echo "[FAIL] Checkout $(GIT_BRANCH) first (current branch: $$branch)"; exit 1; }; \
+	[ -z "$$(git status --porcelain)" ] || { echo "[FAIL] The working tree has uncommitted changes"; exit 1; }; \
+	git fetch --quiet --tags $(GIT_REMOTE) $(GIT_BRANCH); \
+	[ "$$(git rev-parse HEAD)" = "$$(git rev-parse FETCH_HEAD)" ] \
+		|| { echo "[FAIL] Local $(GIT_BRANCH) differs from $(GIT_REMOTE)/$(GIT_BRANCH). Run 'git pull $(GIT_REMOTE) $(GIT_BRANCH)'"; exit 1; }; \
+	if git rev-parse -q --verify "refs/tags/$(RELEASE_VERSION)" >/dev/null; then \
+		echo "[FAIL] Tag $(RELEASE_VERSION) already exists. Run 'make version-bump' and 'make release-prepare'"; exit 1; \
+	fi
+	@$(MAKE) version-check TAG=$(RELEASE_VERSION)
+	git -C $(ROOT_DIR) tag -a $(RELEASE_VERSION) -m "Release $(RELEASE_VERSION)"
+	git -C $(ROOT_DIR) push $(GIT_REMOTE) $(RELEASE_VERSION)
+	@echo "[OK] Tag $(RELEASE_VERSION) pushed. Follow the pipeline: https://github.com/$(OCI_OWNER)/$(CHART_NAME)/actions"
 
 .PHONY: clean
 clean: ## Remove generated packages and temporary files
