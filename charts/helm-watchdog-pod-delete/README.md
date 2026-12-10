@@ -1,6 +1,6 @@
 # helm-watchdog-pod-delete
 
-![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)  ![Version: 1.0.0](https://img.shields.io/badge/Version-1.0.0-informational?style=flat-square)  ![AppVersion: 1.37.2](https://img.shields.io/badge/AppVersion-1.37.2-informational?style=flat-square)  ![Kubernetes: >=1.34](https://img.shields.io/badge/Kubernetes-%3E%3D1.34-informational?style=flat-square) ![Helm: 4](https://img.shields.io/badge/Helm-4-informational?style=flat-square) [![Downloads](https://img.shields.io/github/downloads/aeciopires/helm-watchdog-pod-delete/total?label=Downloads%20All%20Releases
+![Type: application](https://img.shields.io/badge/Type-application-informational?style=flat-square)  ![Version: 1.0.1](https://img.shields.io/badge/Version-1.0.1-informational?style=flat-square)  ![AppVersion: 1.37.3](https://img.shields.io/badge/AppVersion-1.37.3-informational?style=flat-square)  ![Kubernetes: >=1.34](https://img.shields.io/badge/Kubernetes-%3E%3D1.34-informational?style=flat-square) ![Helm: 4](https://img.shields.io/badge/Helm-4-informational?style=flat-square) [![Downloads](https://img.shields.io/github/downloads/aeciopires/helm-watchdog-pod-delete/total?label=Downloads%20All%20Releases
 )](https://tooomm.github.io/github-release-stats/?username=aeciopires&repository=helm-watchdog-pod-delete)
 
 A Helm chart to delete pods with errors
@@ -47,14 +47,14 @@ A Helm chart to delete pods with errors
 Show the chart information:
 
 ```bash
-helm show chart oci://ghcr.io/aeciopires/helm-charts/helm-watchdog-pod-delete --version 1.0.0
+helm show chart oci://ghcr.io/aeciopires/helm-charts/helm-watchdog-pod-delete --version 1.0.1
 ```
 
 Test the installation:
 
 ```bash
 helm upgrade --install helm-watchdog-pod-delete oci://ghcr.io/aeciopires/helm-charts/helm-watchdog-pod-delete \
-  --version 1.0.0 \
+  --version 1.0.1 \
   -f values.yaml \
   -n helm-watchdog-pod-delete --create-namespace \
   --dry-run=server
@@ -64,7 +64,7 @@ Install/upgrade the chart with the release name `helm-watchdog-pod-delete`:
 
 ```bash
 helm upgrade --install helm-watchdog-pod-delete oci://ghcr.io/aeciopires/helm-charts/helm-watchdog-pod-delete \
-  --version 1.0.0 \
+  --version 1.0.1 \
   -f values.yaml \
   -n helm-watchdog-pod-delete --create-namespace \
   --wait --rollback-on-failure
@@ -80,7 +80,7 @@ helm repo update
 helm search repo helm-watchdog-pod-delete/helm-watchdog-pod-delete -l
 
 helm upgrade --install helm-watchdog-pod-delete helm-watchdog-pod-delete/helm-watchdog-pod-delete \
-  --version 1.0.0 \
+  --version 1.0.1 \
   -f values.yaml \
   -n helm-watchdog-pod-delete --create-namespace \
   --wait --rollback-on-failure
@@ -91,7 +91,7 @@ helm upgrade --install helm-watchdog-pod-delete helm-watchdog-pod-delete/helm-wa
 The chart published in the OCI registry is signed with [cosign](https://docs.sigstore.dev/) (keyless) by the GitHub Actions workflow of this repository:
 
 ```bash
-cosign verify ghcr.io/aeciopires/helm-charts/helm-watchdog-pod-delete:1.0.0 \
+cosign verify ghcr.io/aeciopires/helm-charts/helm-watchdog-pod-delete:1.0.1 \
   --certificate-identity-regexp '^https://github.com/aeciopires/helm-watchdog-pod-delete/\.github/workflows/release\.yml@refs/tags/' \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
@@ -108,7 +108,7 @@ Create a crashed Pod to see if the watchdog works correctly:
 
 ```bash
 kubectl create namespace test-crash
-kubectl run test-crash --image=busybox:1.37.0 --restart=Never -n test-crash -- /bin/sh -c "exit 1"
+kubectl run test-crash --image=busybox:1.38.0 --restart=Never -n test-crash -- /bin/sh -c "exit 1"
 ```
 
 See logs of watchdog pod with the follow command:

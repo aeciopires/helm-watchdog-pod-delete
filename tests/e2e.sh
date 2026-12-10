@@ -67,7 +67,7 @@ wait_for() {
 }
 
 watchdog_logs_contain() {
-  kube -n "${NAMESPACE}" logs "deploy/${DEPLOYMENT}" 2>/dev/null | grep -q -- "$1"
+  grep -q -- "$1" < <(kube -n "${NAMESPACE}" logs "deploy/${DEPLOYMENT}" 2>/dev/null)
 }
 
 #-----------------------------------------------------------------------------------------

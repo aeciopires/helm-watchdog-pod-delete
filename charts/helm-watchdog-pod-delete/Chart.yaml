@@ -10,10 +10,10 @@ keywords:
 type: application
 # Chart version. Follows Semantic Versioning 2.0.0 (https://semver.org).
 # It MUST match the git tag used to publish the release (see CONTRIBUTING.md).
-version: 1.0.0
+version: 1.0.1
 # Version of kubectl (container image alpine/kubectl) used by the watchdog.
 # It is used as the default image tag when image.tag is empty.
-appVersion: "1.37.2"
+appVersion: "1.37.3"
 # Minimum supported Kubernetes version.
 kubeVersion: ">=1.34.0-0"
 home: https://github.com/aeciopires/helm-watchdog-pod-delete
@@ -27,27 +27,17 @@ annotations:
   artifacthub.io/prerelease: "false"
   artifacthub.io/images: |
     - name: kubectl
-      image: docker.io/alpine/kubectl:1.37.2
+      image: docker.io/alpine/kubectl:1.37.3
   artifacthub.io/changes: |
     - kind: changed
-      description: "Requires Kubernetes >= 1.34 and is built, tested and published with Helm 4"
+      description: "Default image updated to alpine/kubectl:1.37.3 (appVersion of Chart.yaml and the artifacthub.io/images annotation)."
     - kind: changed
-      description: "Default image updated to alpine/kubectl:1.37.2 (image.tag now defaults to appVersion)"
+      description: "Development tools in mise.toml: Helm 4.3.3, kubectl 1.37.4, helm-docs 1.15.1, yq 4.54.3, argocd 3.6.6, shellcheck 0.12.0, trivy 0.77.0, cosign 3.1.6 and helm-unittest 1.3.0 (also HELM_UNITTEST_VERSION in the Makefile)."
     - kind: changed
-      description: "Container runs as non-root with read-only root filesystem by default (Pod Security Standards restricted)"
-    - kind: added
-      description: "New rbac.create value, decoupling ClusterRole/ClusterRoleBinding from serviceAccount.create"
-    - kind: added
-      description: "Helm test hook validating RBAC permissions (tests.enabled)"
-    - kind: added
-      description: "Chart published as OCI artifact in oci://ghcr.io/aeciopires/helm-charts"
-    - kind: fixed
-      description: "NOTES.txt referenced the wrong Deployment name"
-    - kind: fixed
-      description: "Watchdog did not handle SIGTERM, delaying pod termination by terminationGracePeriodSeconds"
-    - kind: fixed
-      description: "Rendering of empty livenessProbe/readinessProbe as null"
-    - kind: fixed
-      description: "ClusterRole name collision when serviceAccount.create=false"
-    - kind: fixed
-      description: "Watchdog could delete pods in its own namespace"
+      description: "Makefile: Argo CD chart 10.20.9 (ARGOCD_CHART_VERSION, Argo CD v3.6.6) and local registry registry:3.1.4 for the e2e tests."
+    - kind: changed
+      description: "CI: jdx/mise-action v5.6.0 (pinned by commit SHA)."
+    - kind: changed
+      description: "Examples and docs use busybox:1.38.0."
+    - kind: changed
+      description: "tests/e2e.sh: grep -q reads the logs through a process substitution instead of a pipe (ShellCheck 0.12.0 rule SC2337)."

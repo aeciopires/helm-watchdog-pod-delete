@@ -118,7 +118,7 @@ Best practices:
 - Document new values with `# --` comments (helm-docs) and update `values.schema.json`.
 - Keep the default values secure (Pod Security Standards `restricted`, least privilege RBAC). Every finding accepted in [.trivyignore](.trivyignore) must have a justification.
 - Never put secrets in the repository.
-- Add your changes to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md).
+- Add your changes to the `[Unreleased]` section of [CHANGELOG.md](CHANGELOG.md), under the headings `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed`, `### Security` or `### Breaking changes`. These entries become the `artifacthub.io/changes` annotation of the next release, so write them for the users of the chart.
 
 ## Versioning (Semantic Versioning)
 
@@ -133,9 +133,9 @@ The chart follows [Semantic Versioning 2.0.0](https://semver.org): `MAJOR.MINOR.
 
 Rules:
 
-- The version is defined in `version` of [Chart.yaml](charts/helm-watchdog-pod-delete/Chart.yaml).
-- The git tag MUST be exactly the chart version, without `v` prefix (e.g. `1.0.0`). The CI fails if they are different.
-- [CHANGELOG.md](CHANGELOG.md) MUST have a section `## [x.y.z]` for the version. It is used as the release notes.
+- The file [VERSION](VERSION) is the single source of the chart version. Do not edit `version` of [Chart.yaml](charts/helm-watchdog-pod-delete/Chart.yaml) by hand: `make release-prepare` copies it from `VERSION`.
+- The git tag MUST be exactly the version, without `v` prefix (e.g. `1.0.0`). The CI fails if the tag, `VERSION` and `Chart.yaml` are different.
+- [CHANGELOG.md](CHANGELOG.md) MUST have a section `## [x.y.z]` for the version. It is used as the release notes and to generate the Artifact Hub annotations `artifacthub.io/changes` (`### Breaking changes` is published as `changed`), `artifacthub.io/prerelease` and `artifacthub.io/images` in `Chart.yaml`. Do not edit these annotations by hand: `make version-check` (also run by the CI) fails if they are out of sync.
 - `appVersion` is the version of kubectl (image `alpine/kubectl`) and does not follow the chart version.
 
 ## For code maintainers only
@@ -158,14 +158,22 @@ To generate a new release of the helm chart, follow these instructions:
 git checkout -b release-x.y.z
 ```
 
-- Define the new version following [Versioning (Semantic Versioning)](#versioning-semantic-versioning).
-- Change the ``version`` parameter in ``charts/helm-watchdog-pod-delete/Chart.yaml`` and the ``artifacthub.io/changes`` annotation.
-- Move the changes of `[Unreleased]` to a new section `## [x.y.z] - YYYY-MM-DD` in ``CHANGELOG.md`` and update the links at the end of the file.
-- Update the documentation and run all tests locally:
+- Define the new version in the `VERSION` file following [Versioning (Semantic Versioning)](#versioning-semantic-versioning):
 
 ```bash
-make docs
-make version-check
+make version-bump BUMP=patch   # or minor, major, or an explicit version (e.g. BUMP=1.5.0-rc.1)
+```
+
+- Prepare the release. This command copies `VERSION` to `Chart.yaml`, moves the entries of `[Unreleased]` to a new section `## [x.y.z] - YYYY-MM-DD` in `CHANGELOG.md`, generates the `artifacthub.io/changes`, `artifacthub.io/prerelease` and `artifacthub.io/images` annotations, regenerates the chart README and runs `make version-check`:
+
+```bash
+make release-prepare
+make artifacthub-changes   # optional: print the generated artifacthub.io/changes
+```
+
+- Review the changes (`git diff`) and run all tests locally:
+
+```bash
 make test
 make kind-create
 make e2e
@@ -175,15 +183,13 @@ make stack-down
 ```
 
 - Commit the changes, push the branch and create a Pull Request (PR) to the `main` branch.
-- After the PR is merged, update your local clone and create the tag (the same value of the chart version):
+- After the PR is merged, update your local clone and create the tag. `make release-tag` checks that you are on an updated and clean `main`, that the tag does not exist yet and that everything is in sync (`make version-check TAG=<VERSION>`), then creates the tag `<VERSION>` and pushes it to `GIT_REMOTE` (default: `origin`):
 
 ```bash
 git checkout main
-git pull upstream main
+git pull origin main
 
-make version-check TAG=x.y.z
-git tag -a x.y.z -m "Release x.y.z"
-git push upstream x.y.z
+make release-tag   # or: make release-tag GIT_REMOTE=upstream
 ```
 
 - Follow the pipeline in https://github.com/aeciopires/helm-watchdog-pod-delete/actions. If a test fails, nothing is published: fix the problem, delete the tag (`git push upstream :refs/tags/x.y.z && git tag -d x.y.z`) and create it again.
